@@ -8,16 +8,19 @@ from typing import TypedDict
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import (
     CALLBACK_TYPE,
+    Context,
+    CoreState,
     Event,
     EventStateChangedData,
     HomeAssistant,
     State,
     callback,
 )
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_WATERING_NEEDED
 from .models import PlantConfig, PlantState, PlantStatus
 
 _STORAGE_VERSION = 1
@@ -166,6 +169,7 @@ class PlantMonitorManager:
 
     async def async_stop(self) -> None:
         """Stop monitoring and persist the current watering state."""
+        self._started = False
         if self._unsub_state_change is not None:
             self._unsub_state_change()
             self._unsub_state_change = None
@@ -173,7 +177,6 @@ class PlantMonitorManager:
         await self._store.async_save(self._storage_data())
 
         self._listeners.clear()
-        self._started = False
 
     @callback
     def async_add_listener(
@@ -200,7 +203,7 @@ class PlantMonitorManager:
         new_state = event.data["new_state"]
 
         for plant_state in self._plants_by_sensor.get(entity_id, ()):
-            self._async_update_plant(plant_state, new_state)
+            self._async_update_plant(plant_state, new_state, context=event.context)
 
     @callback
     def _async_update_plant(
@@ -209,6 +212,7 @@ class PlantMonitorManager:
         source_state: State | None,
         *,
         notify: bool = True,
+        context: Context | None = None,
     ) -> None:
         """Update one plant from its source sensor state."""
         previous = (
@@ -216,7 +220,7 @@ class PlantMonitorManager:
             plant_state.watering_needed,
             plant_state.moisture,
         )
-        previous_watering_needed = plant_state.watering_needed
+        previous_status, previous_watering_needed, _ = previous
 
         if source_state is None or source_state.state in (
             STATE_UNKNOWN,
@@ -256,8 +260,33 @@ class PlantMonitorManager:
         if plant_state.watering_needed != previous_watering_needed:
             self._async_schedule_save()
 
-        if notify:
-            self._async_notify_listeners()
+        if not notify:
+            return
+
+        self._async_notify_listeners()
+        # Startup and the first valid reading after a fault establish a baseline.
+        if (
+            self._started
+            and self.hass.state is CoreState.running
+            and previous_status is PlantStatus.OK
+            and plant_state.status is PlantStatus.DRY
+        ):
+            config = plant_state.config
+            dry_plants = self.dry_plant_names
+            async_dispatcher_send(
+                self.hass,
+                SIGNAL_WATERING_NEEDED,
+                {
+                    "plant_id": config.subentry_id,
+                    "plant_name": config.name,
+                    "moisture": plant_state.moisture,
+                    "dry_below": config.dry_below,
+                    "clear_at": config.clear_at,
+                    "dry_plant_count": len(dry_plants),
+                    "dry_plants": tuple(dry_plants),
+                },
+                context,
+            )
 
     @staticmethod
     def _parse_moisture(raw_state: str) -> float | None:

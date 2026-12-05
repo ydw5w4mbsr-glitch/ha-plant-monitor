@@ -2,8 +2,7 @@
 
 Repository: `ydw5w4mbsr-glitch/ha-plant-monitor`  
 Home Assistant domain: `plant_monitor`  
-Architecture status: Functional MVP; automated tests, documentation and release hardening pending  
-Last updated: 2026-07-15
+Target: Home Assistant 2026.12
 
 ## 1. Purpose
 
@@ -119,7 +118,7 @@ The MVP does not include:
 - direct threshold editing through entities;
 - ownership or relocation of source sensors.
 
-Notifications should be implemented with ordinary Home Assistant automations.
+Home Assistant automations can use the Plant Monitor trigger described below.
 
 ## 4. Home Assistant integration model
 
@@ -627,7 +626,7 @@ ha-plant-monitor/
 └── README.md
 ```
 
-Test infrastructure, changelog and release automation are not yet present.
+CI runs the manager, entity and automation tests on Home Assistant Core 2026.12.0. Changelog and release automation are still pending.
 
 ## 15. Validation and quality
 
@@ -732,19 +731,16 @@ Automated coverage must include at least:
 
 ### 16.2 Not yet completed
 
-- automated test infrastructure;
-- complete automated behavioural test suite;
-- final user-facing README;
+- remaining lifecycle and configuration validation cases;
 - changelog;
-- documented notification-automation example;
 - final public naming decision;
 - release process;
 - first tagged GitHub release;
 - HACS installation test from a tagged release.
 
-## 17. Next implementation step
+## 17. Original test implementation plan
 
-The next development step is automated test infrastructure and a first behavioural test set.
+This section records the original test implementation plan.
 
 The first test increment should be deliberately limited to:
 
@@ -803,3 +799,16 @@ After the initial automated tests:
 | Next development priority | Automated tests |
 
 This document is the authoritative technical reference for the Plant Monitor repository. Any architectural change must update this file in the same commit as the related code.
+
+
+## 20. Watering automation
+
+`plant_monitor.watering_needed` is a native trigger without a target or options. The manager publishes a dispatcher signal for each plant that moves from a valid OK observation to a valid dry observation during normal operation. Initialization and the first valid reading after a sensor failure establish the current status silently. The manager continues to apply the existing hysteresis and store the retained watering flag in these cases.
+
+The payload includes the stable plant subentry ID, name, current moisture, both thresholds, and the aggregate dry count and names after the transition. The dispatcher subscription belongs to the automation and can stay attached during an integration reload. It creates no additional event-bus records.
+
+## 21. Optional dashboard section
+
+`frontend/plant-monitor-section.js` is an independent Lovelace resource. The section groups existing Plant Monitor entities by device and role, then uses native entity rows and Statistics Graph cards. Layout follows the dashboard's Sections grid. The graph reads hourly means from the projected moisture entity, so a source replacement preserves plant history. The frontend requires no backend registration or new entity attributes.
+
+Upgrade preserves configuration, subentries, storage, and registry identities. The resource and section are installed only by users who want the dashboard.

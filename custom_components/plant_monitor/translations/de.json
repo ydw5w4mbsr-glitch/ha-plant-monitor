@@ -96,5 +96,11 @@
         "name": "Alarm aufheben ab"
       }
     }
+  },
+  "triggers": {
+    "watering_needed": {
+      "name": "Pflanze muss gegossen werden",
+      "description": "Wird ausgelöst, wenn eine überwachte Pflanze neu gegossen werden muss."
+    }
   }
 }

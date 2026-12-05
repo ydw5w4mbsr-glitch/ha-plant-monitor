@@ -33,6 +33,7 @@ def _plant_state(*, watering_needed: bool = False) -> PlantState:
 def _manager() -> PlantMonitorManager:
     """Create a manager shell without starting Home Assistant listeners."""
     manager = object.__new__(PlantMonitorManager)
+    manager._started = False
     manager._async_schedule_save = MagicMock()
     manager._async_notify_listeners = MagicMock()
     return manager

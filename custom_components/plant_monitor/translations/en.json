@@ -96,5 +96,11 @@
         "name": "Clear alert at"
       }
     }
+  },
+  "triggers": {
+    "watering_needed": {
+      "name": "Plant needs watering",
+      "description": "Triggers when any monitored plant newly needs watering."
+    }
   }
 }

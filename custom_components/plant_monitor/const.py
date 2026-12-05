@@ -7,6 +7,7 @@ from homeassistant.const import Platform
 DOMAIN: Final = "plant_monitor"
 
 SUBENTRY_TYPE_PLANT: Final = "plant"
+SIGNAL_WATERING_NEEDED: Final = f"{DOMAIN}_watering_needed"
 
 PLATFORMS: tuple[Platform, ...] = (
     Platform.BINARY_SENSOR,

@@ -37,6 +37,10 @@ For a YAML-managed Sections view, add this entry under its `sections:` list once
     type: custom:plant-monitor
 ```
 
-The section follows plant changes automatically. Its seven-day line shows hourly average moisture from Recorder statistics for the integration’s projected soil-moisture entity. Unrecorded periods may be missing, and brief peaks can be smoothed in the average. The current sensor status and the retained watering decision are displayed separately. If you exclude the projected moisture entities from Recorder, their charts will have no new data.
+The section follows plant changes automatically. Plants are grouped by their Home Assistant area, using the moisture sensor’s area when the plant device has none. The green leaf marks a plant with a valid reading that does not need water. The red watering can follows the retained watering decision.
+
+If you tried a preview, replace the preview resource URL with `/local/plant-monitor-section.js?v=0.2.1` after copying the released file to `www/plant-monitor-section.js`. Reload the dashboard before removing unused preview files.
+
+The seven-day line shows hourly average moisture from Recorder statistics for the integration’s projected soil-moisture entity. Unrecorded periods may be missing, and brief peaks can be smoothed in the average. The current sensor status and the retained watering decision are displayed separately. If you exclude the projected moisture entities from Recorder, their charts will have no new data.
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the integration design.
